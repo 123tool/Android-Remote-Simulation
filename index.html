@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARMADA | Android Remote Management & Device Administration</title>
+    <style>
+        :root {
+            --bg-deep: #0a0e14;
+            --bg-panel: #11171f;
+            --bg-card: #161c26;
+            --border: #1e293b;
+            --border-active: #334155;
+            --accent: #00e5a0;
+            --accent-dim: #00b884;
+            --accent-glow: rgba(0, 229, 160, 0.18);
+            --cyan: #00d4ff;
+            --cyan-dim: #0099bb;
+            --amber: #ffb347;
+            --red: #ff5370;
+            --red-soft: #e0556a;
+            --text: #c9d1d9;
+            --text-dim: #8b949e;
+            --text-bright: #e6edf3;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'SF Mono', 'Consolas', monospace;
+            --font-sans: 'Inter', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+            --radius-sm: 4px;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 24px rgba(0, 229, 160, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            font-size: 14px;
+            scroll-behavior: smooth;
+        }
+        body {
+            background: var(--bg-deep);
+            color: var(--text);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Grid background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.03;
+            background-image:
+                linear-gradient(rgba(0, 229, 160, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 160, 0.3) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 30%, transparent 70%);
+        }
+
+        /* ───── LAYOUT ───── */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ───── SIDEBAR ───── */
+        .sidebar {
+            width: 260px;
+            min-width: 260px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px;
+            gap: 6px;
+            z-index: 10;
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.4);
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 18px;
+        }
+        .sidebar-logo .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--accent), #00b8a0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #000;
+            font-weight: 900;
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+        .sidebar-logo .logo-text {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 1px;
+            color: var(--text-bright);
+        }
+        .sidebar-logo .logo-sub {
+            font-size: 10px;
+            color: var(--accent);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            position: relative;
+            text-decoration: none;
+        }
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-bright);
+        }
+        .nav-item.active {
+            background: rgba(0, 229, 160, 0.08);
+            color: var(--accent);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+        .nav-item .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 15px;
+        }
+        .nav-badge {
+            margin-left: auto;
+            background: var(--accent);
+            color: #000;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
+        }
+        .nav-badge.warn {
+            background: var(--amber);
+            color: #000;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--font-mono);
+        }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+            animation: pulse-dot 2s infinite;
+        }
+        .status-dot.amber {
+            background: var(--amber);
+            box-shadow: 0 0 8px var(--amber);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* ───── MAIN CONTENT ───── */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .top-bar {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 52px;
+            z-index: 5;
+        }
+        .top-bar .breadcrumb {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-dim);
+            letter-spacing: 0.5px;
+        }
+        .top-bar .breadcrumb span {
+            color: var(--accent);
+        }
+        .top-bar-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn {
+            padding: 7px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            letter-spacing: 0.5px;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .btn:hover {
+            border-color: var(--border-active);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .btn-accent {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(0, 229, 160, 0.05);
+            font-weight: 600;
+        }
+        .btn-accent:hover {
+            background: rgba(0, 229, 160, 0.12);
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+        .btn-danger {
+            border-color: var(--red);
+            color: var(--red);
+        }
+        .btn-danger:hover {
+            background: rgba(255, 83, 112, 0.08);
+        }
+
+        /* ───── DASHBOARD GRID ───── */
+        .dashboard-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .dashboard-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .dashboard-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .dashboard-scroll::-webkit-scrollbar-thumb {
+            background: var(--border-active);
+            border-radius: 4px;
+        }
+        .grid-row {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            flex: 1;
+            min-width: 280px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            transition: var(--transition);
+        }
+        .panel:hover {
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+        }
+        .panel.full-width {
+            flex: 1 1 100%;
+            min-width: 100%;
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .panel-header .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-bright);
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .panel-header .panel-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 6px var(--accent);
+            animation: pulse-dot 2s infinite;
+        }
+
+        /* ───── SCREEN MIRROR ───── */
+        .screen-mirror {
+            background: #000;
+            border-radius: var(--radius);
+            aspect-ratio: 9/19.5;
+            max-height: 420px;
+            width: 100%;
+            max-width: 200px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+        }
+        .screen-mirror .phone-frame {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0d1117 40%, #0a0f1a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-dim);
+            gap: 6px;
+        }
+        .screen-mirror .phone-frame .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            padding: 16px;
+            width: 100%;
+        }
+        .screen-mirror .app-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .screen-mirror .app-icon:hover {
+            background: var(--border-active);
+            transform: scale(1.08);
+        }
+        .screen-mirror .status-bar-sim {
+            width: 100%;
+            padding: 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        .mirror-label {
+            position: absolute;
+            top: 6px;
+            right: 10px;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            color: var(--accent);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 8px;
+            border-radius: 3px;
+            letter-spacing: 1px;
+            z-index: 2;
+        }
+
+        /* ───── DEVICE INFO TABLE ───── */
+        .info-table {
+            width: 100%;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            border-collapse: collapse;
+        }
+        .info-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--text-dim);
+        }
+        .info-table td:first-child {
+            color: var(--text-bright);
+            font-weight: 500;
+            width: 100px;
+        }
+        .info-table td:last-child {
+            color: var(--cyan);
+            word-break: break-all;
+        }
+        .info-table .val-green {
+            color: var(--accent);
+        }
+        .info-table .val-amber {
+            color: var(--amber);
+        }
+
+        /* ───── TERMINAL ───── */
+        .terminal-box {
+            background: #0a0c10;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--accent);
+            min-height: 180px;
+            max-height: 260px;
+            overflow-y: auto;
+            line-height: 1.7;
+            position: relative;
+        }
+        .terminal-box .line {
+            display: flex;
+            gap: 8px;
+        }
+        .terminal-box .prompt {
+            color: var(--cyan);
+            white-space: nowrap;
+        }
+        .terminal-box .cmd {
+            color: var(--text-bright);
+        }
+        .terminal-box .output {
+            color: var(--text-dim);
+            padding-left: 16px;
+        }
+        .terminal-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            align-items: center;
+        }
+        .terminal-input-row .prompt {
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .terminal-input-row input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-bright);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            outline: none;
+            caret-color: var(--accent);
+        }
+        .terminal-input-row input::placeholder {
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+
+        /* ───── LOG STREAM ───── */
+        .log-stream {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+        .log-stream .log-entry {
+            display: flex;
+            gap: 10px;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.015);
+        }
+        .log-stream .log-time {
+            color: var(--text-dim);
+            white-space: nowrap;
+            min-width: 65px;
+        }
+        .log-stream .log-level {
+            font-weight: 700;
+            min-width: 38px;
+            text-transform: uppercase;
+            font-size: 9px;
+            letter-spacing: 0.5px;
+        }
+        .log-stream .log-level.info {
+            color: var(--cyan);
+        }
+        .log-stream .log-level.warn {
+            color: var(--amber);
+        }
+        .log-stream .log-level.ok {
+            color: var(--accent);
+        }
+        .log-stream .log-level.err {
+            color: var(--red);
+        }
+        .log-stream .log-msg {
+            color: var(--text);
+        }
+
+        /* ───── QR MODAL ───── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            animation: fadeIn 0.25s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: var(--shadow-lg), 0 0 60px rgba(0, 229, 160, 0.1);
+        }
+        .modal h2 {
+            font-family: var(--font-mono);
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            color: var(--text-bright);
+        }
+        .qr-box {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 18px;
+            background: #fff;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .qr-box canvas {
+            width: 160px;
+            height: 160px;
+        }
+        .qr-box .qr-overlay {
+            position: absolute;
+            inset: 0;
+            border: 2px dashed var(--accent);
+            border-radius: var(--radius);
+            animation: qr-scan 2s infinite;
+            pointer-events: none;
+        }
+        @keyframes qr-scan {
+            0%,
+            100% {
+                opacity: 0.5;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.03);
+            }
+        }
+        .pairing-code {
+            font-family: var(--font-mono);
+            font-size: 22px;
+            letter-spacing: 6px;
+            color: var(--accent);
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        /* ───── DEVICE CARD ───── */
+        .device-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.015);
+            border-radius: var(--radius);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 6px;
+        }
+        .device-card:hover {
+            border-color: var(--border-active);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .device-card.active-dev {
+            border-color: var(--accent);
+            background: rgba(0, 229, 160, 0.05);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .device-card .dev-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .device-card .dev-info {
+            flex: 1;
+            font-size: 11px;
+        }
+        .device-card .dev-name {
+            font-weight: 600;
+            color: var(--text-bright);
+            font-family: var(--font-mono);
+        }
+        .device-card .dev-status {
+            font-size: 10px;
+            color: var(--accent);
+        }
+
+        /* ───── RESPONSIVE ───── */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 60px;
+                min-width: 60px;
+                padding: 12px 8px;
+            }
+            .sidebar .logo-text,
+            .sidebar .logo-sub,
+            .sidebar .nav-item span:not(.nav-icon),
+            .sidebar .nav-badge,
+            .sidebar-footer .status-indicator span:not(.status-dot) {
+                display: none;
+            }
+            .nav-item {
+                justify-content: center;
+                padding: 10px;
+            }
+            .grid-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- ═══════════ SIDEBAR ═══════════ -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">⌘</div>
+                <div>
+                    <div class="logo-text">ARMADA</div>
+                    <div class="logo-sub">Device Mgmt v3.2</div>
+                </div>
+            </div>
+            <a class="nav-item active" data-panel="dashboard">
+                <span class="nav-icon">⊡</span> Dashboard
+                <span class="nav-badge">2</span>
+            </a>
+            <a class="nav-item" data-panel="devices">
+                <span class="nav-icon">📱</span> Devices
+                <span class="nav-badge">2</span>
+            </a>
+            <a class="nav-item" data-panel="screen">
+                <span class="nav-icon">◧</span> Screen Mirror
+            </a>
+            <a class="nav-item" data-panel="files">
+                <span class="nav-icon">📁</span> File Manager
+            </a>
+            <a class="nav-item" data-panel="terminal">
+                <span class="nav-icon">▸</span> Shell Terminal
+            </a>
+            <a class="nav-item" data-panel="apps">
+                <span class="nav-icon">⊞</span> App Management
+            </a>
+            <a class="nav-item" data-panel="logs">
+                <span class="nav-icon">📋</span> Session Logs
+                <span class="nav-badge warn">3</span>
+            </a>
+            <a class="nav-item" data-panel="settings">
+                <span class="nav-icon">⚙</span> Permissions
+            </a>
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span>Session: ACTIVE</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="status-dot amber"></span>
+                    <span>Encrypted: TLS 1.3</span>
+                </div>
+                <button class="btn btn-danger" style="width:100%;margin-top:6px;" onclick="revokeSession()">⏻ Revoke All</button>
+            </div>
+        </aside>
+
+        <!-- ═══════════ MAIN ═══════════ -->
+        <main class="main-content">
+            <div class="top-bar">
+                <div class="breadcrumb">
+                    ARMADA / <span id="activePanelName">Dashboard</span> / <span style="color:var(--text-dim);">session_0xF7A3</span>
+                </div>
+                <div class="top-bar-actions">
+                    <button class="btn" onclick="openQRModal()">📷 QR Pair</button>
+                    <button class="btn btn-accent" onclick="simulatePairing()">+ Add Device</button>
+                    <button class="btn" style="color:var(--amber);border-color:var(--amber);">🔒 Lock Session</button>
+                </div>
+            </div>
+
+            <div class="dashboard-scroll" id="dashboardScroll">
+                <!-- ═══ DASHBOARD PANEL ═══ -->
+                <div id="panel-dashboard" class="panel-group">
+                    <div class="grid-row">
+                        <div class="panel" style="flex:2;min-width:350px;">
+                            <div class="panel-header">
+                                <span class="panel-title"><span class="panel-dot"></span> Connected Devices</span>
+                                <span style="color:var(--accent);">2 ACTIVE</span>
+                            </div>
+                            <div class="device-card active-dev" onclick="selectDevice('pixel7')">
+                                <div class="dev-icon">📱</div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Google Pixel 7 Pro</div>
+                                    <div class="dev-status">● Connected · Android 14 · SDK 34</div>
+                                </div>
+                                <span style="font-size:10px;color:var(--accent);">PRIMARY</span>
+                            </div>
+                            <div class="device-card" onclick="selectDevice('samsung')">
+                                <div class="dev-icon">📲</div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Samsung Galaxy S24</div>
+                                    <div class="dev-status">● Connected · OneUI 6.1 · SDK 34</div>
+                                </div>
+                                <span style="font-size:10px;color:var(--text-dim);">IDLE</span>
+                            </div>
+                        </div>
+                        <div class="panel" style="flex:1;min-width:240px;">
+                            <div class="panel-header">
+                                <span class="panel-title"><span class="panel-dot"></span> Quick Stats</span>
+                            </div>
+                            <table class="info-table">
+                                <tr><td>Battery</td><td class="val-green">87% Charging</td></tr>
+                                <tr><td>Network</td><td>WiFi 6 · 867 Mbps</td></tr>
+                                <tr><td>Storage</td><td>128GB / 256GB</td></tr>
+                                <tr><td>RAM</td><td>6.2GB / 12GB</td></tr>
+                                <tr><td>CPU</td><td>Tensor G3 · 38°C</td></tr>
+                                <tr><td>Uptime</td><td class="val-amber">14d 6h 22m</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="grid-row">
+                        <div class="panel" style="flex:2;">
+                            <div class="panel-header">
+                                <span class="panel-title">📋 Live Log Stream</span>
+                                <span style="color:var(--accent);cursor:pointer;" onclick="clearLogs()">CLEAR</span>
+                            </div>
+                            <div class="log-stream" id="logStream">
+                                <!-- dynamically filled -->
+                            </div>
+                        </div>
+                        <div class="panel" style="flex:1;display:flex;flex-direction:column;align-items:center;">
+                            <div class="panel-header" style="width:100%;">
+                                <span class="panel-title">📷 Screen Preview</span>
+                            </div>
+                            <div class="screen-mirror" id="screenMirror">
+                                <div class="phone-frame" id="phoneFrame">
+                                    <div class="status-bar-sim">
+                                        <span>12:47</span><span>📶 ▮▮▮▮ 🔋87%</span>
+                                    </div>
+                                    <div class="app-grid">
+                                        <div class="app-icon">📁</div>
+                                        <div class="app-icon">🌐</div>
+                                        <div class="app-icon">📷</div>
+                                        <div class="app-icon">⚙️</div>
+                                        <div class="app-icon">📊</div>
+                                        <div class="app-icon">🔒</div>
+                                        <div class="app-icon">📝</div>
+                                        <div class="app-icon">▶️</div>
+                                    </div>
+                                    <span style="font-size:9px;margin-top:8px;">Swipe to unlock</span>
+                                </div>
+                                <div class="mirror-label">LIVE</div>
+                            </div>
+                            <button class="btn btn-accent" style="margin-top:10px;" onclick="refreshMirror()">↻ Refresh Mirror</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ DEVICES PANEL ═══ -->
+                <div id="panel-devices" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">📱 Registered Devices</span></div>
+                        <table class="info-table">
+                            <thead><tr style="color:var(--accent);"><td>Device</td><td>Model</td><td>OS</td><td>IP</td><td>Session</td><td>Status</td></tr></thead>
+                            <tbody>
+                                <tr><td>Pixel 7 Pro</td><td>cheetah</td><td>Android 14</td><td>192.168.1.142</td><td>0xF7A3</td><td class="val-green">● Active</td></tr>
+                                <tr><td>Galaxy S24</td><td>e3q</td><td>Android 14</td><td>192.168.1.189</td><td>0xF7B1</td><td class="val-green">● Active</td></tr>
+                                <tr><td>Emulator AVD</td><td>sdk_gphone64</td><td>Android 13</td><td>10.0.2.16</td><td>—</td><td style="color:var(--text-dim);">○ Offline</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══ SCREEN PANEL ═══ -->
+                <div id="panel-screen" class="panel-group" style="display:none;">
+                    <div class="grid-row">
+                        <div class="panel" style="flex:1;display:flex;flex-direction:column;align-items:center;">
+                            <div class="panel-header" style="width:100%;"><span class="panel-title">📷 Full Screen Mirror — Pixel 7 Pro</span></div>
+                            <div class="screen-mirror" style="max-height:500px;max-width:240px;" id="screenMirrorLarge">
+                                <div class="phone-frame">
+                                    <div class="status-bar-sim"><span>12:47</span><span>📶 ▮▮▮▮ 🔋87%</span></div>
+                                    <div class="app-grid">
+                                        <div class="app-icon">📁</div><div class="app-icon">🌐</div><div class="app-icon">📷</div><div class="app-icon">⚙️</div>
+                                        <div class="app-icon">📊</div><div class="app-icon">🔒</div><div class="app-icon">📝</div><div class="app-icon">▶️</div>
+                                    </div>
+                                    <span style="font-size:9px;">Device unlocked · streaming 30fps</span>
+                                </div>
+                                <div class="mirror-label">STREAMING</div>
+                            </div>
+                            <p style="font-size:10px;color:var(--accent);margin-top:8px;">⦿ Real-time · 1920×1080 · H.265 · 2.1 Mbps</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ FILES PANEL ═══ -->
+                <div id="panel-files" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">📁 File Manager — /sdcard/</span>
+                            <span><button class="btn btn-accent" style="font-size:10px;">+ Upload</button></span>
+                        </div>
+                        <table class="info-table">
+                            <thead><tr style="color:var(--accent);"><td>Name</td><td>Size</td><td>Modified</td><td>Permissions</td></tr></thead>
+                            <tbody>
+                                <tr><td>📁 DCIM/</td><td>—</td><td>2026-05-27</td><td>rwxrwx---</td></tr>
+                                <tr><td>📁 Downloads/</td><td>—</td><td>2026-05-28</td><td>rwxrwx---</td></tr>
+                                <tr><td>📁 Android/</td><td>—</td><td>2026-05-20</td><td>rwx------</td></tr>
+                                <tr><td>📄 config.json</td><td>2.1 KB</td><td>2026-05-28 10:22</td><td>rw-rw----</td></tr>
+                                <tr><td>📄 debug_log.txt</td><td>148 KB</td><td>2026-05-28 12:15</td><td>rw-rw----</td></tr>
+                                <tr><td>📄 .permission_cache</td><td>512 B</td><td>2026-05-28 09:01</td><td>rw-------</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══ TERMINAL PANEL ═══ -->
+                <div id="panel-terminal" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">▸ Shell Terminal — pixel7::/ $</span></div>
+                        <div class="terminal-box" id="terminalBox">
+                            <div class="line"><span class="prompt">armada@pixel7:/ $</span><span class="cmd">whoami</span></div>
+                            <div class="line output">u0_a142</div>
+                            <div class="line"><span class="prompt">armada@pixel7:/ $</span><span class="cmd">getprop ro.build.version.sdk</span></div>
+                            <div class="line output">34</div>
+                            <div class="line"><span class="prompt">armada@pixel7:/ $</span><span class="cmd">df -h /data</span></div>
+                            <div class="line output">Filesystem  Size  Used Avail Use%<br>/data      256G  128G  128G  50%</div>
+                            <div class="line"><span class="prompt">armada@pixel7:/ $</span><span class="cmd">_</span></div>
+                        </div>
+                        <div class="terminal-input-row">
+                            <span class="prompt">armada@pixel7:/ $</span>
+                            <input type="text" id="terminalInput" placeholder="Type command..." onkeydown="handleTerminalInput(event)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ APPS PANEL ═══ -->
+                <div id="panel-apps" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">⊞ Installed Applications</span></div>
+                        <table class="info-table">
+                            <thead><tr style="color:var(--accent);"><td>Package</td><td>Version</td><td>Size</td><td>Target SDK</td><td>Action</td></tr></thead>
+                            <tbody>
+                                <tr><td>com.google.android.gms</td><td>24.18.0</td><td>198MB</td><td>34</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Force Stop</button></td></tr>
+                                <tr><td>com.android.chrome</td><td>128.0.6613.88</td><td>312MB</td><td>34</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Clear Data</button></td></tr>
+                                <tr><td>com.signal.android</td><td>7.12.3</td><td>89MB</td><td>33</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Uninstall</button></td></tr>
+                                <tr><td>com.termux</td><td>0.118.1</td><td>45MB</td><td>34</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Launch</button></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ═══ LOGS PANEL ═══ -->
+                <div id="panel-logs" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">📋 Full Session Audit Log</span></div>
+                        <div class="log-stream" id="fullLogStream" style="max-height:400px;">
+                            <!-- filled by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ SETTINGS / PERMISSIONS ═══ -->
+                <div id="panel-settings" class="panel-group" style="display:none;">
+                    <div class="panel full-width">
+                        <div class="panel-header"><span class="panel-title">⚙ Permission Management</span></div>
+                        <table class="info-table">
+                            <thead><tr style="color:var(--accent);"><td>Permission</td><td>Status</td><td>Granted At</td><td>Revoke</td></tr></thead>
+                            <tbody>
+                                <tr><td>android.permission.SCREEN_CAPTURE</td><td class="val-green">✓ Granted</td><td>2026-05-28 10:15</td><td><button class="btn btn-danger" style="font-size:10px;padding:3px 10px;">Revoke</button></td></tr>
+                                <tr><td>android.permission.ACCESS_FINE_LOCATION</td><td class="val-green">✓ Granted</td><td>2026-05-28 10:15</td><td><button class="btn btn-danger" style="font-size:10px;padding:3px 10px;">Revoke</button></td></tr>
+                                <tr><td>android.permission.READ_EXTERNAL_STORAGE</td><td class="val-green">✓ Granted</td><td>2026-05-28 10:16</td><td><button class="btn btn-danger" style="font-size:10px;padding:3px 10px;">Revoke</button></td></tr>
+                                <tr><td>android.permission.CAMERA</td><td style="color:var(--amber);">⚠ Denied</td><td>—</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Request</button></td></tr>
+                                <tr><td>android.permission.RECORD_AUDIO</td><td style="color:var(--amber);">⚠ Denied</td><td>—</td><td><button class="btn" style="font-size:10px;padding:3px 10px;">Request</button></td></tr>
+                            </tbody>
+                        </table>
+                        <p style="margin-top:14px;font-size:10px;color:var(--text-dim);">
+                            ⓘ All permissions are user-granted. No hidden access. Session is fully auditable.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════ QR MODAL ═══════════ -->
+    <div class="modal-overlay" id="qrModal" style="display:none;">
+        <div class="modal">
+            <h2>📷 QR Pairing — ARMADA</h2>
+            <div class="qr-box" id="qrBox">
+                <canvas id="qrCanvas" width="160" height="160"></canvas>
+                <div class="qr-overlay"></div>
+            </div>
+            <div class="pairing-code" id="pairingCode">F7A3-X9B2</div>
+            <p style="font-size:11px;color:var(--text-dim);margin-bottom:14px;">
+                Scan with ARMADA Companion App<br>Session expires in 120s
+            </p>
+            <button class="btn btn-accent" onclick="closeQRModal()">✓ Done</button>
+            <button class="btn" style="margin-left:8px;" onclick="closeQRModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════
+        // ARMADA Dashboard — Simulation Engine
+        // ═══════════════════════════════════════
+
+        // ─── NAVIGATION ───
+        const navItems = document.querySelectorAll('.nav-item[data-panel]');
+        const panelGroups = document.querySelectorAll('.panel-group');
+        const activePanelNameEl = document.getElementById('activePanelName');
+        const panelNameMap = {
+            'dashboard': 'Dashboard',
+            'devices': 'Devices',
+            'screen': 'Screen Mirror',
+            'files': 'File Manager',
+            'terminal': 'Shell Terminal',
+            'apps': 'App Management',
+            'logs': 'Session Logs',
+            'settings': 'Permissions'
+        };
+
+        function switchPanel(panelId) {
+            panelGroups.forEach(g => g.style.display = 'none');
+            const target = document.getElementById('panel-' + panelId);
+            if (target) target.style.display = 'block';
+            activePanelNameEl.textContent = panelNameMap[panelId] || panelId;
+            navItems.forEach(n => n.classList.remove('active'));
+            const activeNav = document.querySelector(`.nav-item[data-panel="${panelId}"]`);
+            if (activeNav) activeNav.classList.add('active');
+            document.getElementById('dashboardScroll').scrollTop = 0;
+        }
+
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const panelId = item.getAttribute('data-panel');
+                switchPanel(panelId);
+            });
+        });
+
+        // ─── QR CODE GENERATION ───
+        function generateQR() {
+            const canvas = document.getElementById('qrCanvas');
+            const ctx = canvas.getContext('2d');
+            const size = 160;
+            const modules = 21; // QR version 1
+            const moduleSize = size / modules;
+            const code = 'ARMADA_SESSION_F7A3_X9B2_' + Date.now();
+
+            // Simple deterministic pattern based on code
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = '#000000';
+
+            // Generate a pseudo-QR pattern
+            const seed = code.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+            let rng = seed;
+            const pseudoRandom = () => { rng = (rng * 16807 + 0) % 2147483647; return rng / 2147483647; };
+
+            // Finder patterns (top-left, top-right, bottom-left)
+            const drawFinder = (x, y) => {
+                ctx.fillRect(x, y, 7 * moduleSize, 7 * moduleSize);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(x + moduleSize, y + moduleSize, 5 * moduleSize, 5 * moduleSize);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(x + 2 * moduleSize, y + 2 * moduleSize, 3 * moduleSize, 3 * moduleSize);
+            };
+            drawFinder(0, 0);
+            drawFinder(size - 7 * moduleSize, 0);
+            drawFinder(0, size - 7 * moduleSize);
+
+            // Fill data modules pseudo-randomly
+            for (let row = 0; row < modules; row++) {
+                for (let col = 0; col < modules; col++) {
+                    // Skip finder areas
+                    if ((row < 8 && col < 8) || (row < 8 && col > modules - 9) || (row > modules - 9 && col < 8))
+                        continue;
+                    if (pseudoRandom() > 0.55) {
+                        ctx.fillRect(col * moduleSize, row * moduleSize, moduleSize, moduleSize);
+                    }
+                }
+            }
+            // Timing patterns
+            ctx.fillStyle = '#000000';
+            for (let i = 8; i < modules - 8; i++) {
+                if (i % 2 === 0) ctx.fillRect(i * moduleSize, 6 * moduleSize, moduleSize, moduleSize);
+                if (i % 2 === 0) ctx.fillRect(6 * moduleSize, i * moduleSize, moduleSize, moduleSize);
+            }
+            document.getElementById('pairingCode').textContent = 'F7A3-X9B2';
+        }
+
+        function openQRModal() {
+            document.getElementById('qrModal').style.display = 'flex';
+            generateQR();
+            // Auto-regenerate QR every 8 seconds
+            window._qrInterval = setInterval(generateQR, 8000);
+        }
+
+        function closeQRModal() {
+            document.getElementById('qrModal').style.display = 'none';
+            if (window._qrInterval) clearInterval(window._qrInterval);
+        }
+        document.getElementById('qrModal').addEventListener('click', function(e) {
+            if (e.target === this) closeQRModal();
+        });
+
+        // ─── SIMULATE PAIRING ───
+        function simulatePairing() {
+            addLog('info', 'Pairing request initiated...');
+            setTimeout(() => {
+                addLog('ok', 'Device paired successfully. Session: 0x' + Math.random().toString(16).slice(2,
+                    8).toUpperCase());
+                document.querySelector('.nav-badge').textContent = '3';
+                flashElement(document.querySelector('.status-dot'));
+            }, 1200);
+        }
+
+        // ─── LOG SYSTEM ───
+        const logStream = document.getElementById('logStream');
+        const fullLogStream = document.getElementById('fullLogStream');
+        const allLogEntries = [];
+
+        function addLog(level, message) {
+            const now = new Date();
+            const time = now.toTimeString().slice(0, 8);
+            const entry = { time, level, message };
+            allLogEntries.push(entry);
+            const line = document.createElement('div');
+            line.className = 'log-entry';
+            line.innerHTML =
+                `<span class="log-time">${time}</span><span class="log-level ${level}">${level.toUpperCase()}</span><span class="log-msg">${message}</span>`;
+            if (logStream) logStream.prepend(line);
+            if (fullLogStream) {
+                const clone = line.cloneNode(true);
+                fullLogStream.prepend(clone);
+            }
+            // Keep max 200 entries in DOM
+            while (logStream && logStream.children.length > 100) logStream.lastChild.remove();
+            while (fullLogStream && fullLogStream.children.length > 200) fullLogStream.lastChild.remove();
+        }
+
+        function clearLogs() {
+            if (logStream) logStream.innerHTML = '';
+            if (fullLogStream) fullLogStream.innerHTML = '';
+            allLogEntries.length = 0;
+        }
+
+        // Pre-populate logs
+        const initialLogs = [
+            ['ok', 'ARMADA daemon initialized — v3.2.0 (build 20260528)'],
+            ['info', 'WebSocket tunnel established — wss://relay.armada.local:9443'],
+            ['ok', 'Device "Pixel 7 Pro" authenticated — session 0xF7A3'],
+            ['info', 'Screen capture stream started — 1080p@30fps H.265'],
+            ['warn', 'Battery optimization: Doze mode detected — adjusting keepalive'],
+            ['ok', 'Device "Galaxy S24" authenticated — session 0xF7B1'],
+            ['info', 'File index cache built — 14,832 entries in /sdcard/'],
+            ['info', 'Permission audit: all granted permissions are user-authorized'],
+        ];
+        initialLogs.forEach(([level, msg]) => addLog(level, msg));
+
+        // ─── TERMINAL SIMULATION ───
+        const terminalBox = document.getElementById('terminalBox');
+        const terminalInput = document.getElementById('terminalInput');
+        const cmdHistory = [];
+
+        function handleTerminalInput(event) {
+            if (event.key !== 'Enter') return;
+            const input = terminalInput.value.trim();
+            if (!input) return;
+            cmdHistory.push(input);
+            const promptLine = document.createElement('div');
+            promptLine.className = 'line';
+            promptLine.innerHTML = `<span class="prompt">armada@pixel7:/ $</span><span class="cmd">${escapeHTML(input)}</span>`;
+            terminalBox.appendChild(promptLine);
+
+            const outputLine = document.createElement('div');
+            outputLine.className = 'line output';
+            const response = simulateCommand(input);
+            outputLine.innerHTML = response;
+            terminalBox.appendChild(outputLine);
+
+            terminalInput.value = '';
+            terminalBox.scrollTop = terminalBox.scrollHeight;
+            addLog('info', 'Shell cmd: ' + input);
+        }
+
+        function simulateCommand(cmd) {
+            const lower = cmd.toLowerCase();
+            if (lower === 'ls') return 'DCIM<br>Downloads<br>Android<br>config.json<br>debug_log.txt';
+            if (lower === 'pwd') return '/storage/emulated/0';
+            if (lower === 'date') return new Date().toString();
+            if (lower === 'uname -a') return 'Linux localhost 5.15.110-android14 #1 SMP PREEMPT Tue May 26 2026 arm64';
+            if (lower === 'ps') return 'USER PID PPID VSZ RSS WCHAN ADDR S NAME<br>u0_a142 1842 1 24567890 123456 0 0 S com.armada';
+            if (lower === 'netstat') return 'tcp 0 0 192.168.1.142:43782 10.0.0.1:9443 ESTABLISHED';
+            if (lower.startsWith('echo ')) return cmd.slice(5);
+            if (lower === 'help') return 'Available: ls, pwd, date, uname, ps, netstat, echo, whoami, getprop, df, exit';
+            if (lower === 'exit') return 'Session terminated. Goodbye.';
+            if (lower === 'clear') { terminalBox.innerHTML = '';
+                return ''; }
+            return 'command not found: ' + cmd;
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ─── SCREEN MIRROR REFRESH ───
+        function refreshMirror() {
+            const frames = document.querySelectorAll('.phone-frame');
+            frames.forEach(f => {
+                f.style.opacity = '0.6';
+                f.style.transition = 'opacity 0.15s';
+                setTimeout(() => { f.style.opacity = '1'; }, 150);
+            });
+            addLog('info', 'Screen mirror refreshed — frame synced');
+            flashElement(document.querySelector('.mirror-label'));
+        }
+
+        // ─── DEVICE SELECTION ───
+        function selectDevice(deviceId) {
+            document.querySelectorAll('.device-card').forEach(c => c.classList.remove('active-dev'));
+            const cards = document.querySelectorAll('.device-card');
+            if (deviceId === 'pixel7' && cards[0]) cards[0].classList.add('active-dev');
+            if (deviceId === 'samsung' && cards[1]) cards[1].classList.add('active-dev');
+            addLog('info', 'Active device switched to: ' + deviceId);
+        }
+
+        // ─── REVOKE SESSION ───
+        function revokeSession() {
+            if (confirm('⚠ Revoke ALL active sessions? This will disconnect all devices.')) {
+                addLog('err', 'SESSION REVOKED — All devices disconnected by user');
+                document.querySelectorAll('.device-card .dev-status').forEach(s => {
+                    s.textContent = '○ Disconnected';
+                    s.style.color = 'var(--red)';
+                });
+                document.querySelectorAll('.status-dot').forEach(d => {
+                    d.classList.remove('amber');
+                    d.style.background = 'var(--red)';
+                    d.style.boxShadow = '0 0 8px var(--red)';
+                });
+                document.querySelector('.nav-badge').textContent = '0';
+                document.querySelector('.nav-badge.warn').textContent = '0';
+                flashElement(document.querySelector('.sidebar'));
+            }
+        }
+
+        // ─── UTILS ───
+        function flashElement(el) {
+            el.style.boxShadow = '0 0 30px rgba(0,229,160,0.5)';
+            setTimeout(() => { el.style.boxShadow = ''; }, 600);
+        }
+
+        // ─── AUTO LOG SIMULATION ───
+        setInterval(() => {
+            const events = [
+                ['info', 'Heartbeat ping — latency 14ms'],
+                ['info', 'Battery status: 87% (charging)'],
+                ['ok', 'Screen frame encoded — 42KB I-frame'],
+                ['info', 'Network monitor: 867 Mbps link stable'],
+                ['warn', 'Memory pressure: 62% — within normal range'],
+            ];
+            const evt = events[Math.floor(Math.random() * events.length)];
+            addLog(evt[0], evt[1]);
+        }, 8000);
+
+        // ─── INIT ───
+        switchPanel('dashboard');
+        generateQR();
+        console.log('%c ARMADA Dashboard Ready %c|%c Legal Device Management Simulation %c|%c v3.2 ',
+            'color:#00e5a0;font-weight:bold;', 'color:#888;', 'color:#c9d1d9;', 'color:#888;',
+            'color:#00d4ff;');
+        console.log('%c All permissions are simulated. No actual device access occurs.',
+        'color:#ffb347;');
+    </script>
+</body>
+  </html>
